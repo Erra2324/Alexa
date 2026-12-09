@@ -1,0 +1,127 @@
+# =============================================================================
+# SCP Foundation local assistant - main configuration
+# =============================================================================
+# ${VAR} / ${VAR:-default} are replaced with values from .env / the environment.
+# Secrets (HA_TOKEN) belong in .env, never in this file.
+# Unknown keys are rejected at start-up, so typos are caught immediately.
+# =============================================================================
+
+assistant:
+  designation: "${ASSISTANT_DESIGNATION:-AARC-7}"
+  site_name: "${ASSISTANT_SITE_NAME:-Site-R1, Residential Annex}"
+  operator_title: "${ASSISTANT_OPERATOR_TITLE:-Researcher}"
+  language: "${ASSISTANT_LANGUAGE:-English}"     # language of spoken replies
+  mode: "${ASSISTANT_MODE:-text}"                  # text | push_to_talk | wakeword | continuous
+  idle_reset_minutes: 10                           # purge conversation context after inactivity
+  data_dir: data                                   # reports, local state
+
+personality:
+  profile: "${PERSONALITY_PROFILE:-scp_archival}"  # file in config/personality/<profile>.yaml
+  directory: config/personality
+  reinforcement: true                              # short protocol reminder on every request
+  sanitize_output: true                            # strip emojis/exclamations/casual openers
+
+llm:
+  backend: ollama                                  # ollama | openai_compat (MLX, LM Studio, llama.cpp)
+  model: "${OLLAMA_MODEL:-qwen2.5:14b}"
+  host: "${OLLAMA_HOST:-http://localhost:11434}"   # openai_compat: e.g. http://localhost:8080/v1
+  temperature: 0.3                                 # low = consistent, formal register
+  top_p: 0.9
+  num_ctx: 8192                                    # MUST cover system prompt + tools + history
+  keep_alive: 30m                                  # keep model resident; -1 = forever
+  max_response_tokens: 512
+  request_timeout: 120
+  connect_timeout: 5
+  max_tool_rounds: 5
+  think: null                                      # set false for qwen3 to disable reasoning output
+  warmup: true                                     # pre-load model + prompt cache at start-up
+  fallback:
+    enabled: true                                  # used when the primary is down or not installed
+    backend: ollama
+    model: "${OLLAMA_FALLBACK_MODEL:-qwen2.5:7b}"
+    host: "${OLLAMA_HOST:-http://localhost:11434}"
+
+memory:
+  max_turns: 10
+  max_chars: 16000
+  tool_result_history_chars: 600
+
+homeassistant:
+  enabled: true
+  url: "${HA_URL:-http://homeassistant.local:8123}"
+  token: "${HA_TOKEN:-}"
+  verify_ssl: true
+  timeout: 8
+  websocket: true                                  # live state cache, areas, announcements
+  retry_after_seconds: 15
+  allowed_domains: [light, switch, input_boolean, fan, climate, cover, media_player, scene,
+                    script, sensor, binary_sensor, weather, calendar, lock, vacuum, humidifier]
+  include_entities: []                             # glob allow-list, e.g. ["light.*", "climate.*"]
+  exclude_entities: []                             # glob deny-list, e.g. ["switch.*_child_lock"]
+  respect_assist_exposure: false                   # true = only entities exposed to Assist in HA
+  inject_entities_max: 80                          # list devices in the prompt up to this count
+  allow_unlock: false                              # unlocking doors by voice is disabled by default
+  enable_generic_service_tool: false               # advanced: let the model call any HA service
+
+announcements:
+  enabled: false
+  rules: []
+  # rules:
+  #   - entity_id: binary_sensor.front_door
+  #     to: "on"
+  #     message: "Notice: access point {name} has been opened."
+  #   - entity_id: sensor.washing_machine_status
+  #     to: "finished"
+  #     message: "Notice: the laundry cycle in {area} has concluded."
+  #     cooldown_seconds: 300
+
+tools:
+  modules:
+    - scp_assistant.tools.homeassistant_tools
+    - scp_assistant.tools.system_tools
+    - scp_assistant.tools.reports
+  disabled: []                                     # tool names to hide from the model
+  timeout_seconds: 15
+
+stt:
+  model: "${STT_MODEL:-small.en}"                  # tiny.en | base.en | small.en | medium.en | small (multilingual)
+  device: cpu
+  compute_type: int8
+  language: "${STT_LANGUAGE:-en}"
+  beam_size: 1                                     # greedy decoding: fastest, fine for commands
+  cpu_threads: 0
+  no_speech_threshold: 0.6
+  extra_hint_words: []                             # unusual names to bias recognition
+
+tts:
+  enabled: true
+  voice_path: "${PIPER_VOICE:-models/piper/en_GB-alan-medium.onnx}"
+  length_scale: 1.05                               # slightly slower = more deliberate delivery
+  volume: 1.0
+  effect: "${TTS_EFFECT:-none}"                    # none | intercom | terminal
+  post_speech_silence: 0.25
+
+wakeword:
+  models: [hey_jarvis]                             # pre-trained or path to a custom .onnx
+  threshold: 0.5
+  ack: chime                                       # chime | speech | none
+  follow_up_seconds: 5
+
+audio:
+  input_device: ${AUDIO_INPUT_DEVICE:-}            # index or name; empty = system default
+  output_device: ${AUDIO_OUTPUT_DEVICE:-}
+
+vad:
+  engine: webrtc                                   # webrtc | energy
+  aggressiveness: 2                                # 0-3, higher = stricter
+  silence_ms: 800                                  # end of utterance after this much silence
+  min_speech_ms: 250
+  max_utterance_s: 15
+  start_timeout_s: 6
+  preroll_ms: 320
+
+logging:
+  level: "${LOG_LEVEL:-INFO}"
+  directory: logs
+  app_log_file: assistant.log
+  interactions_file: interactions.jsonl

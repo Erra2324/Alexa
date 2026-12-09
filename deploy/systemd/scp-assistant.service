@@ -1,0 +1,21 @@
+# Linux always-on deployment (e.g. Mac mini running Asahi, mini-PC, NUC).
+#   sudo cp deploy/systemd/scp-assistant.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now scp-assistant
+#   journalctl -u scp-assistant -f
+# The user needs access to the sound device: sudo usermod -aG audio assistant
+[Unit]
+Description=SCP Foundation local assistant
+After=network-online.target sound.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=assistant
+WorkingDirectory=/opt/scp-assistant
+ExecStart=/opt/scp-assistant/.venv/bin/python main.py --mode wakeword
+Restart=on-failure
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

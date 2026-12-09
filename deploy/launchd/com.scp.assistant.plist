@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  macOS LaunchAgent: start the assistant at login and restart it if it exits.
+  1. Replace /Users/YOURNAME/Alexa with the absolute project path (3 places).
+  2. cp deploy/launchd/com.scp.assistant.plist ~/Library/LaunchAgents/
+  3. launchctl load ~/Library/LaunchAgents/com.scp.assistant.plist
+  A LaunchAgent (not a LaunchDaemon) is required: microphone access is granted
+  per user session on macOS.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.scp.assistant</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/YOURNAME/Alexa/.venv/bin/python</string>
+        <string>/Users/YOURNAME/Alexa/main.py</string>
+        <string>--mode</string>
+        <string>wakeword</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/YOURNAME/Alexa</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+    <key>StandardOutPath</key>
+    <string>/tmp/scp-assistant.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/scp-assistant.err.log</string>
+</dict>
+</plist>

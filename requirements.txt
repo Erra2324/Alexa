@@ -1,0 +1,16 @@
+# Core (text mode, agent, Home Assistant)
+httpx>=0.27
+websockets>=12.0
+pydantic>=2.6
+PyYAML>=6.0
+python-dotenv>=1.0
+numpy>=1.26
+psutil>=5.9
+
+# Voice pipeline (all local, CPU/ONNX; wheels available for macOS arm64)
+sounddevice>=0.4.6          # bundles PortAudio on macOS
+faster-whisper>=1.0.3       # speech-to-text (CTranslate2)
+piper-tts>=1.3.0            # text-to-speech (>=1.3 ships macOS arm64 wheels incl. espeak-ng)
+openwakeword>=0.6.0         # wake word (ONNX)
+webrtcvad-wheels>=2.0.11    # voice activity detection
+scipy>=1.10                 # resampling (also required by openwakeword)
